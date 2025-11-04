@@ -20,7 +20,7 @@ import {IReverseRegistrar} from "./interface/IReverseRegistrar.sol";
 ///         Inspired by the ENS ETHRegistrarController:
 ///         https://github.com/ensdomains/ens-contracts/blob/staging/contracts/ethregistrar/ETHRegistrarController.sol
 ///
-/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
+/// @author Tennis (.ten domains on TEN network)
 contract RegistrarController is Ownable {
     using StringUtils for *;
     using SafeERC20 for IERC20;

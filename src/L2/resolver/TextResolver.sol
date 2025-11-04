@@ -11,7 +11,7 @@ import {ResolverBase} from "./ResolverBase.sol";
 ///         EIP-7201 storage compliance.
 ///         https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/profiles/TextResolver.sol
 ///
-/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
+/// @author Tennis (.ten domains on TEN network)
 abstract contract TextResolver is ITextResolver, ResolverBase {
     struct TextResolverStorage {
         /// @notice Text value by text key, node, and version.

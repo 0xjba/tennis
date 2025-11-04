@@ -25,7 +25,7 @@ import {IReverseRegistrar} from "src/L2/interface/IReverseRegistrar.sol";
 ///         Public Resolver: https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/PublicResolver.sol
 ///         Extended Resolver: https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/profiles/ExtendedResolver.sol
 ///
-/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
+/// @author Tennis (.ten domains on TEN network)
 contract UpgradeableL2Resolver is
     ABIResolver,
     AddrResolver,

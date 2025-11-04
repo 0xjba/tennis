@@ -15,7 +15,7 @@ import {Sha3} from "src/lib/Sha3.sol";
 ///         Writes records to the network-specific reverse node set on construction via `reverseNode`.
 ///         Compliant with ENSIP-19: https://docs.ens.domains/ensip/19
 ///
-/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
+/// @author Tennis (.ten domains on TEN network)
 /// @author ENS (https://github.com/ensdomains/ens-contracts)
 contract ReverseRegistrar is Ownable {
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/

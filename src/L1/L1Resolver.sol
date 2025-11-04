@@ -19,7 +19,7 @@ import {SignatureVerifier} from "src/lib/SignatureVerifier.sol";
 ///         Inspired by ENS's `OffchainResolver`:
 ///         https://github.com/ensdomains/offchain-resolver/blob/main/packages/contracts/contracts/OffchainResolver.sol
 ///
-/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
+/// @author Tennis (.ten domains on TEN network)
 contract L1Resolver is IExtendedResolver, ERC165, Ownable {
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
     /*                          STORAGE                           */

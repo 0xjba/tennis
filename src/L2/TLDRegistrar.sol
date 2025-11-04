@@ -20,7 +20,7 @@ import {GRACE_PERIOD} from "src/util/Constants.sol";
 ///         The implementation is heavily inspired by the original ENS TLDRegistrarImplementation contract:
 ///         https://github.com/ensdomains/ens-contracts/blob/staging/contracts/ethregistrar/TLDRegistrarImplementation.sol
 ///
-/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
+/// @author Tennis (.ten domains on TEN network)
 contract TLDRegistrar is ERC721, Ownable {
     using LibString for uint256;
 

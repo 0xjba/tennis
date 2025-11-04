@@ -10,7 +10,7 @@ import {ResolverBase} from "./ResolverBase.sol";
 /// @notice Adaptation of the ENS PubkeyResolver.sol profile contract, with EIP-7201 storage compliance.
 ///         https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/profiles/PubkeyResolver.sol
 ///
-/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
+/// @author Tennis (.ten domains on TEN network)
 abstract contract PubkeyResolver is IPubkeyResolver, ResolverBase {
     /// @notice Tuple containing the x and y coordinates of a public key.
     struct PublicKey {

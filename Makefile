@@ -88,7 +88,7 @@ execute-premint-7:
 		--rpc-url $(TEN_MAINNET_RPC_URL) --fork-retries 5 --broadcast; \
 	done
 
-# premint8 file should be minted with a 1-year duration, these are the base BD names
+# premint8 file should be minted with a 1-year duration.
 # 31536000 = 1 (years) * 365 (days) * 24 (hours) * 3600 (seconds)
 .PHONY: execute-premint-8
 execute-premint-8:
@@ -99,7 +99,7 @@ execute-premint-8:
 		--rpc-url $(TEN_MAINNET_RPC_URL) --fork-retries 5 --broadcast; \
 	done
 
-# premint9 file should be minted with a 100-year duration, these are the base project words
+# premint9 file should be minted with a 100-year duration.
 # 3153600000 = 100 (years) * 365 (days) * 24 (hours) * 3600 (seconds)
 .PHONY: execute-premint-9
 execute-premint-9:

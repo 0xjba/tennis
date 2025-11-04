@@ -10,7 +10,7 @@ import {Ownable2Step, Ownable} from "openzeppelin-contracts/contracts/access/Own
 /// @notice Helper controller for migrating user address data from the vestigial `addr` space to the ENSIP-11 compliant
 ///     network-as-cointype format.
 ///
-/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
+/// @author Tennis (.ten domains on TEN network)
 contract MigrationController is Ownable2Step {
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
     /*                          STORAGE                           */
