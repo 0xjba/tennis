@@ -119,7 +119,7 @@ contract ReverseRegistrarV2 is Ownable {
     /// @notice Sets the reverse record `name` for `addr`.
     ///
     /// @dev First calls the ENS L2ReverseRegistrar and sets the name-record for the provided address. Then follows the legacy
-    ///     Basenames reverse registrar flow. The call to the L2ReverseRegistrar will revert if the signature is invalid or
+    ///     Tennis reverse registrar flow. The call to the L2ReverseRegistrar will revert if the signature is invalid or
     ///     if the signature is expired.
     ///
     /// @param addr The name records will be set for this address.
@@ -140,7 +140,7 @@ contract ReverseRegistrarV2 is Ownable {
         return setNameForAddr(addr, msg.sender, defaultResolver, name);
     }
 
-    /// @notice Allows the owner to back populate the ENSIP-11 forward resolution records for basenames.
+    /// @notice Allows the owner to back populate the ENSIP-11 forward resolution records for Tennis.
     ///
     /// @dev For each node in `nodes` we make a series of checks to make sure that we're
     ///     1. Trying to set data against our L2Resolver contract.

@@ -20,7 +20,7 @@ import {IReverseRegistrar} from "src/L2/interface/IReverseRegistrar.sol";
 
 /// @title Upgradeable L2 Resolver
 ///
-/// @notice The upgradeable public resolver for Basenames. This contract implements the functionality of the ENS
+/// @notice The upgradeable public resolver for Tennis. This contract implements the functionality of the ENS
 ///         PublicResolver while also inheriting ExtendedResolver for compatibility with CCIP-read.
 ///         Public Resolver: https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/PublicResolver.sol
 ///         Extended Resolver: https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/profiles/ExtendedResolver.sol

@@ -19,7 +19,7 @@ import {IReverseRegistrar} from "src/L2/interface/IReverseRegistrar.sol";
 
 /// @title L2 Resolver
 ///
-/// @notice The default resolver for the Base Usernames project. This contract implements the functionality of the ENS
+/// @notice The default resolver for the Tennis Usernames project. This contract implements the functionality of the ENS
 ///         PublicResolver while also inheriting ExtendedResolver for compatibility with CCIP-read.
 ///         Public Resolver: https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/PublicResolver.sol
 ///         Extended Resolver: https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/profiles/ExtendedResolver.sol

@@ -47,7 +47,6 @@ contract RegisterNewName is Script {
     }
 
     function _packResolverData() internal view returns (bytes[] memory) {
-        // Use TEN_NODE from Constants.sol instead of calculating from basetest.eth
         bytes32 rootNode = TEN_NODE;
         bytes32 label = keccak256(bytes(NAME));
         bytes32 nodehash = keccak256(abi.encodePacked(rootNode, label));
