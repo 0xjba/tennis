@@ -7,7 +7,7 @@ import {TransparentUpgradeableProxy} from
     "openzeppelin-contracts/contracts/proxy/transparent/TransparentUpgradeableProxy.sol";
 import {Registry} from "src/L2/Registry.sol";
 import {ENS} from "ens-contracts/registry/ENS.sol";
-import {ETH_NODE, BASE_ETH_NODE, REVERSE_NODE} from "src/util/Constants.sol";
+import {TEN_NODE, REVERSE_NODE} from "src/util/Constants.sol";
 import {NameEncoder} from "ens-contracts/utils/NameEncoder.sol";
 import {MockReverseRegistrar} from "test/mocks/MockReverseRegistrar.sol";
 
@@ -25,7 +25,7 @@ contract UpgradeableL2ResolverBase is Test {
     address user = makeAddr("user");
     address notUser = makeAddr("notUser");
     address proxyAdmin;
-    string name = "test.base.eth";
+    string name = "test.ten";
     bytes32 label = keccak256("test");
     bytes32 node;
 
@@ -56,18 +56,16 @@ contract UpgradeableL2ResolverBase is Test {
     }
 
     function _establishNamespace() internal virtual {
-        // establish the base.eth namespace
-        bytes32 ethLabel = keccak256("eth");
-        bytes32 baseLabel = keccak256("base");
+        // establish the .ten namespace
+        bytes32 tenLabel = keccak256("ten");
         vm.startPrank(owner);
-        registry.setSubnodeOwner(0x0, ethLabel, owner);
-        registry.setSubnodeOwner(ETH_NODE, baseLabel, owner);
+        registry.setSubnodeOwner(0x0, tenLabel, owner);
         // create `name` for user
-        registry.setSubnodeRecord(BASE_ETH_NODE, label, user, address(resolver), 0);
+        registry.setSubnodeRecord(TEN_NODE, label, user, address(resolver), 0);
 
-        // establish the 80002105.reverse namespace
+        // establish the TEN reverse namespace
         registry.setSubnodeOwner(0x0, keccak256("reverse"), owner);
-        registry.setSubnodeOwner(REVERSE_NODE, keccak256("80002105"), address(reverse));
+        registry.setSubnodeOwner(REVERSE_NODE, keccak256("TBD"), address(reverse)); // TODO: Update with TEN chain ID
         vm.stopPrank();
     }
 }

@@ -17,13 +17,13 @@ interface Addr {
     function addr(bytes32) external;
 }
 
-address constant resolverAddr = 0xBD69dd64b94fe7435157F4851e4b4Aa3A0988c90; // l1 resolver
+address constant resolverAddr = address(0); // TODO: Update with TEN L1 resolver address
 
 contract ResolveCallback is Script {
     function run() external view {
-        address signer = 0xa412c16ECd2198A6aBce8235651E105684Fb77ed; // DEV signer
+        address signer = address(0); // TODO: Update with TEN L1 resolver signer address
 
-        (bytes memory dnsName, bytes32 node) = NameEncoder.dnsEncodeName("david.base.eth");
+        (bytes memory dnsName, bytes32 node) = NameEncoder.dnsEncodeName("david.ten");
         console.log("The data arg for resolve call");
         bytes memory extraData = abi.encodeWithSelector(
             ExtendedResolver.resolve.selector, dnsName, abi.encodeWithSelector(Addr.addr.selector, node)

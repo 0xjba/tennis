@@ -19,14 +19,15 @@ contract DeployReverseRegistrar is Script {
         ReverseRegistrar revRegstrar = new ReverseRegistrar(
             Registry(ensAddress),
             deployerAddress, // deployer as owner
-            BASE_REVERSE_NODE
+            TEN_REVERSE_NODE
         );
 
         // establish the reverse registrar as the owner of the 'addr.reverse' node
+        // Note: Update with TEN chain ID when known
         bytes32 reverseLabel = keccak256("reverse");
-        bytes32 baseReverseLabel = keccak256("80002105");
+        bytes32 tenReverseLabel = keccak256("TBD"); // Replace with TEN chain ID
         registry.setSubnodeOwner(0x0, reverseLabel, deployerAddress);
-        registry.setSubnodeOwner(REVERSE_NODE, baseReverseLabel, address(revRegstrar));
+        registry.setSubnodeOwner(REVERSE_NODE, tenReverseLabel, address(revRegstrar));
 
         console.log(address(revRegstrar));
 

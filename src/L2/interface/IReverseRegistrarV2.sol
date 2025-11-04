@@ -3,7 +3,7 @@ pragma solidity ^0.8.23;
 
 /// @title Interface for ReverseRegistrarV2
 interface IReverseRegistrarV2 {
-    /// @notice Transfers ownership of the base-specific reverse ENS record for `msg.sender` to the provided `owner`.
+    /// @notice Transfers ownership of the TEN reverse ENS record for `msg.sender` to the provided `owner`.
     ///
     /// @param owner The address to set as the owner of the reverse record in ENS.
     ///

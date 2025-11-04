@@ -3,14 +3,10 @@ pragma solidity ^0.8.23;
 
 import {Test, console} from "forge-std/Test.sol";
 
-import {AttestationValidator} from "src/L2/discounts/AttestationValidator.sol";
-import {BaseRegistrar} from "src/L2/BaseRegistrar.sol";
-import {CBIdDiscountValidator} from "src/L2/discounts/CBIdDiscountValidator.sol";
+import {TLDRegistrar} from "src/L2/TLDRegistrar.sol";
 import {NameEncoder} from "ens-contracts/utils/NameEncoder.sol";
 import {ExponentialPremiumPriceOracle} from "src/L2/ExponentialPremiumPriceOracle.sol";
-import {ERC1155DiscountValidator} from "src/L2/discounts/ERC1155DiscountValidator.sol";
-import {IBaseRegistrar} from "src/L2/interface/IBaseRegistrar.sol";
-import {IDiscountValidator} from "src/L2/interface/IDiscountValidator.sol";
+import {ITLDRegistrar} from "src/L2/interface/ITLDRegistrar.sol";
 import {IPriceOracle} from "src/L2/interface/IPriceOracle.sol";
 import {IReverseRegistrar} from "src/L2/interface/IReverseRegistrar.sol";
 import {L1Resolver} from "src/L1/L1Resolver.sol";
@@ -21,12 +17,10 @@ import {Registry} from "src/L2/Registry.sol";
 import {ReverseRegistrar} from "src/L2/ReverseRegistrar.sol";
 
 import {
-    ETH_NODE,
-    BASE_ETH_NODE,
     REVERSE_NODE,
-    BASE_REVERSE_NODE,
+    TEN_REVERSE_NODE,
     GRACE_PERIOD,
-    BASE_ETH_NAME
+    TEN_NODE
 } from "src/util/Constants.sol";
 
 contract IntegrationTestBase is Test {
@@ -38,20 +32,15 @@ contract IntegrationTestBase is Test {
     L1Resolver l1Resolver;
 
     Registry registry;
-    BaseRegistrar baseRegistrar;
+    TLDRegistrar registrar;
     RegistrarController registrarController;
     L2Resolver defaultL2Resolver;
     ReverseRegistrar reverseRegistrar;
     LaunchAuctionPriceOracle launchAuctionPriceOracle;
     ExponentialPremiumPriceOracle exponentialPremiumPriceOracle;
 
-    AttestationValidator attestationValidator;
-    CBIdDiscountValidator cBIdDiscountValidator;
-    ERC1155DiscountValidator eRC1155DiscountValidator;
-
     bytes32 constant ROOT_NODE = bytes32(0);
-    bytes32 constant ETH_LABEL = 0x4f5b812789fc606be1b3b16908db13fc7a9adf7ca72641f84d75b47069d3d7f0;
-    bytes32 constant BASE_LABEL = 0xf1f3eb40f5bc1ad1344716ced8b8a0431d840b5783aea1fd01786bc26f35ac0f;
+    bytes32 constant TEN_LABEL = keccak256("ten");
     bytes32 constant REVERSE_LABEL = 0xdec08c9dbbdd0890e300eb5062089b2d4b1c40e3673bbccb5423f7b37dcf9a9c;
     bytes32 constant ADDR_LABEL = 0xe5e14487b78f85faa6e1808e89246cf57dd34831548ff2e6097380d98db2504a;
 
@@ -69,22 +58,22 @@ contract IntegrationTestBase is Test {
         payments = makeAddr("payments");
 
         registry = new Registry(owner);
-        reverseRegistrar = new ReverseRegistrar(registry, owner, BASE_REVERSE_NODE);
+        reverseRegistrar = new ReverseRegistrar(registry, owner, TEN_REVERSE_NODE);
 
         launchAuctionPriceOracle =
             new LaunchAuctionPriceOracle(_getBasePrices(), LAUNCH_AUCTION_START_PRICE, LAUNCH_AUCTION_DURATION_HOURS);
 
-        baseRegistrar = new BaseRegistrar(registry, owner, BASE_ETH_NODE, "", "");
+        registrar = new TLDRegistrar(registry, owner, TEN_NODE, "", "");
 
         _establishNamespaces();
 
         registrarController = new RegistrarController(
-            baseRegistrar,
+            registrar,
             IPriceOracle(launchAuctionPriceOracle),
             IReverseRegistrar(address(reverseRegistrar)),
             owner,
-            BASE_ETH_NODE,
-            ".base.eth",
+            TEN_NODE,
+            ".ten",
             payments
         );
 
@@ -100,7 +89,7 @@ contract IntegrationTestBase is Test {
         reverseRegistrar.setName("rootOwner");
 
         vm.prank(owner);
-        baseRegistrar.addController(address(registrarController));
+        registrar.addController(address(registrarController));
 
         vm.prank(owner);
         registrarController.setLaunchTime(LAUNCH_TIME);
@@ -108,14 +97,14 @@ contract IntegrationTestBase is Test {
     }
 
     function _establishNamespaces() internal {
-        //  establish base.eth namespace and assign ownership of base.eth to the registrar controller
+        // establish .ten namespace and assign ownership of ten to the registrar
         vm.startPrank(owner);
-        registry.setSubnodeOwner(ROOT_NODE, ETH_LABEL, owner);
-        registry.setSubnodeOwner(ETH_NODE, BASE_LABEL, address(baseRegistrar));
+        registry.setSubnodeOwner(ROOT_NODE, TEN_LABEL, address(registrar));
 
-        // establish 80002105.reverse namespace and assign ownership to the reverse registrar
-        registry.setSubnodeOwner(ROOT_NODE, REVERSE_LABEL, owner);
-        registry.setSubnodeOwner(REVERSE_NODE, keccak256("80002105"), address(reverseRegistrar));
+        // establish TEN reverse namespace and assign ownership to the reverse registrar
+        // Note: Update with TEN chain ID when known
+        registry.setSubnodeOwner(ROOT_NODE, keccak256("reverse"), owner);
+        registry.setSubnodeOwner(REVERSE_NODE, keccak256("TBD"), address(reverseRegistrar)); // Replace TBD with TEN chain ID
         vm.stopPrank();
     }
 
@@ -132,7 +121,7 @@ contract IntegrationTestBase is Test {
 
     function _registerAlice() internal returns (bytes32) {
         string memory name = "alice";
-        string memory fullName = string.concat(name, ".base.eth");
+        string memory fullName = string.concat(name, ".ten");
         uint256 duration = 365.25 days;
 
         uint256 registerPrice = registrarController.registerPrice(name, duration);

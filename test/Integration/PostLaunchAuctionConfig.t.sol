@@ -49,7 +49,7 @@ contract PostLaunchAuctionConfig is IntegrationTestBase {
 
         vm.prank(alice);
         registrarController.register{value: price}(request);
-        assertEq(baseRegistrar.ownerOf(id), alice);
+        assertEq(registrar.ownerOf(id), alice);
 
         uint256 expectedPrice = exponentialPremiumPriceOracle.price5Letter() * duration;
         assertEq(price, expectedPrice);
@@ -94,7 +94,7 @@ contract PostLaunchAuctionConfig is IntegrationTestBase {
 
         vm.prank(alice);
         registrarController.register{value: price}(request);
-        assertEq(baseRegistrar.ownerOf(id), alice);
+        assertEq(registrar.ownerOf(id), alice);
 
         uint256 expectedPrice = exponentialPremiumPriceOracle.price5Letter() * duration;
         assertEq(price, expectedPrice);

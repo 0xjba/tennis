@@ -15,7 +15,7 @@ import {Sha3} from "src/lib/Sha3.sol";
 ///         Writes records to the network-specific reverse node set on construction via `reverseNode`.
 ///         Compliant with ENSIP-19: https://docs.ens.domains/ensip/19
 ///
-/// @author Coinbase (https://github.com/base-org/usernames)
+/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
 /// @author ENS (https://github.com/ensdomains/ens-contracts)
 contract ReverseRegistrar is Ownable {
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
@@ -51,11 +51,11 @@ contract ReverseRegistrar is Ownable {
     /*                          EVENTS                            */
     /*.•°:°.´+˚.*°.˚:*.´•*.+°.•°:´*.´•*.•°.•°:°.´:•˚°.*°.˚:*.´+°.•*/
 
-    /// @notice Emitted upon successfully establishing a base-specific reverse record.
+    /// @notice Emitted upon successfully establishing a TEN reverse record.
     ///
     /// @param addr The address for which the the record was set.
-    /// @param node  The namehashed node that was set as the base reverse record.
-    event BaseReverseClaimed(address indexed addr, bytes32 indexed node);
+    /// @param node  The namehashed node that was set as the reverse record.
+    event ReverseClaimed(address indexed addr, bytes32 indexed node);
 
     /// @notice Emitted when the default Resolver is changed by the `owner`.
     ///
@@ -128,35 +128,35 @@ contract ReverseRegistrar is Ownable {
         emit ControllerApprovalChanged(controller, approved);
     }
 
-    /// @notice Transfers ownership of the base-specific reverse ENS record for `msg.sender` to the provided `owner`.
+    /// @notice Transfers ownership of the TEN reverse ENS record for `msg.sender` to the provided `owner`.
     ///
     /// @param owner The address to set as the owner of the reverse record in ENS.
     ///
-    /// @return The ENS node hash of the base-specific reverse record.
+    /// @return The ENS node hash of the TEN reverse record.
     function claim(address owner) public returns (bytes32) {
-        return claimForBaseAddr(msg.sender, owner, address(defaultResolver));
+        return claimForAddr(msg.sender, owner, address(defaultResolver));
     }
 
-    /// @notice Transfers ownership of the base-specific reverse ENS record for `addr` to the provided `owner`.
+    /// @notice Transfers ownership of the reverse ENS record for `addr` to the provided `owner`.
     ///
     /// @dev Restricted to only `authorized` owners/operators of `addr`.
-    ///     Emits `BaseReverseClaimed` after successfully transfering ownership of the reverse record.
+    ///     Emits `ReverseClaimed` after successfully transfering ownership of the reverse record.
     ///
     /// @param addr The reverse record to set.
     /// @param owner The new owner of the reverse record in ENS.
     /// @param resolver The address of the resolver to set.
     ///
-    /// @return The ENS node hash of the base-specific reverse record.
-    function claimForBaseAddr(address addr, address owner, address resolver)
+    /// @return The ENS node hash of the reverse record.
+    function claimForAddr(address addr, address owner, address resolver)
         public
         authorized(addr)
         returns (bytes32)
     {
         bytes32 labelHash = Sha3.hexAddress(addr);
-        bytes32 baseReverseNode = keccak256(abi.encodePacked(reverseNode, labelHash));
-        emit BaseReverseClaimed(addr, baseReverseNode);
+        bytes32 reverseRecordNode = keccak256(abi.encodePacked(reverseNode, labelHash));
+        emit ReverseClaimed(addr, reverseRecordNode);
         registry.setSubnodeRecord(reverseNode, labelHash, owner, resolver, 0);
-        return baseReverseNode;
+        return reverseRecordNode;
     }
 
     /// @notice Transfers ownership and sets the resolver of the reverse ENS record for `addr` to the provided `owner`.
@@ -164,9 +164,9 @@ contract ReverseRegistrar is Ownable {
     /// @param owner The address to set as the owner of the reverse record in ENS.
     /// @param resolver The address of the resolver to set.
     ///
-    /// @return The ENS node hash of the base-specific reverse record.
+    /// @return The ENS node hash of the TEN reverse record.
     function claimWithResolver(address owner, address resolver) public returns (bytes32) {
-        return claimForBaseAddr(msg.sender, owner, resolver);
+        return claimForAddr(msg.sender, owner, resolver);
     }
 
     /// @notice Set the `name()` record for the reverse ENS record associated with the calling account.
@@ -189,22 +189,22 @@ contract ReverseRegistrar is Ownable {
     /// @param resolver The resolver of the reverse node.
     /// @param name The name to set for this address.
     ///
-    /// @return The ENS node hash of the `baseAsCoinType.reverse` record.
+    /// @return The ENS node hash of the `tenCoinType.reverse` record.
     function setNameForAddr(address addr, address owner, address resolver, string memory name)
         public
         returns (bytes32)
     {
-        bytes32 baseNode_ = claimForBaseAddr(addr, owner, resolver);
-        NameResolver(resolver).setName(baseNode_, name);
+        bytes32 reverseRecordNode = claimForAddr(addr, owner, resolver);
+        NameResolver(resolver).setName(reverseRecordNode, name);
 
-        return baseNode_;
+        return reverseRecordNode;
     }
 
     /// @notice Returns the node hash for a provided `addr`'s reverse records.
     ///
     /// @param addr The address to hash.
     ///
-    /// @return The base-specific reverse node hash.
+    /// @return The TEN reverse node hash.
     function node(address addr) public view returns (bytes32) {
         return keccak256(abi.encodePacked(reverseNode, Sha3.hexAddress(addr)));
     }

@@ -10,6 +10,12 @@ out/
 # Docs
 docs/
 
+# Test files
+test/
+
+# Plan file
+plan.md
+
 # Dotenv file
 .env*
 

@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """
-Basename ENS Namehash Converter
+Tennis ENS Namehash Converter
 
-This script reads basename handles from a CSV file and converts each handle 
-to its corresponding ENS namehash. Each handle gets '.base.eth' appended 
-before calculating the namehash (e.g., 'john' becomes 'john.base.eth').
+This script reads tennis domain handles from a CSV file and converts each handle 
+to its corresponding ENS namehash. Each handle gets '.ten' appended 
+before calculating the namehash (e.g., 'john' becomes 'john.ten').
 
-Includes optional validation against the Base Registry contract to identify
+Includes optional validation against the TEN Registry contract to identify
 unregistered names (those with zero address owners).
 
 Configuration is loaded from environment variables via a .env file:
-    - BASE_RPC_URL: Base network RPC endpoint  
-    - REGISTRY_CONTRACT_ADDRESS: Base Registry contract address
+    - TEN_RPC_URL: TEN network RPC endpoint  
+    - REGISTRY_CONTRACT_ADDRESS: TEN Registry contract address
 
 Usage:
     python ens_namehash_converter.py [input_csv] [output_csv] [--no-validation]
 
 If no arguments provided, defaults to:
-    - Input: Basenames.csv
+    - Input: Tennis.csv
     - Output: namehashes_output.csv
     - Validation: ENABLED (use --no-validation to disable)
 """
@@ -39,13 +39,13 @@ dotenv_path = os.path.join(project_root, '.env')
 load_dotenv(dotenv_path)
 
 # Load configuration from environment variables
-BASE_RPC_URL = os.getenv('BASE_RPC_URL')
+TEN_RPC_URL = os.getenv('TEN_MAINNET_RPC_URL') or os.getenv('TEN_TESTNET_RPC_URL')
 REGISTRY_CONTRACT_ADDRESS = os.getenv('REGISTRY_ADDR')
 
 # Validate required environment variables
-if not BASE_RPC_URL:
-    print("Error: BASE_RPC_URL environment variable not found.")
-    print("Please create a .env file with BASE_RPC_URL=<your_rpc_url>")
+if not TEN_RPC_URL:
+    print("Error: TEN_MAINNET_RPC_URL or TEN_TESTNET_RPC_URL environment variable not found.")
+    print("Please create a .env file with TEN_MAINNET_RPC_URL=<your_rpc_url>")
     sys.exit(1)
 
 if not REGISTRY_CONTRACT_ADDRESS:
@@ -90,18 +90,18 @@ def load_registry_abi() -> List[dict]:
 
 def init_web3_connection() -> Optional[tuple]:
     """
-    Initialize Web3 connection to Base network and Registry contract.
+    Initialize Web3 connection to TEN network and Registry contract.
     
     Returns:
         Tuple of (web3_instance, registry_contract) or None if connection fails
     """
     try:
         # Initialize Web3 connection
-        w3 = Web3(Web3.HTTPProvider(BASE_RPC_URL))
+        w3 = Web3(Web3.HTTPProvider(TEN_RPC_URL))
         
         # Test connection
         if not w3.is_connected():
-            print("Warning: Could not connect to Base RPC. Validation will be skipped.")
+            print("Warning: Could not connect to TEN RPC. Validation will be skipped.")
             return None
         
         # Load Registry ABI and create contract instance
@@ -113,7 +113,7 @@ def init_web3_connection() -> Optional[tuple]:
             abi=registry_abi
         )
         
-        print(f"✓ Connected to Base network")
+        print(f"✓ Connected to TEN network")
         print(f"Using Registry contract: {checksum_address}")
         return w3, registry_contract
         
@@ -264,15 +264,15 @@ def read_names_from_csv(input_file: str) -> List[str]:
 
 def convert_names_to_namehashes(names: List[str], validate_registry: bool = True) -> Optional[List[str]]:
     """
-    Convert basename handles to ENS namehashes.
+    Convert tennis domain handles to ENS namehashes.
     
-    Each basename gets .base.eth appended before calculating the namehash.
+    Each domain gets .ten appended before calculating the namehash.
     Uses the handle exactly as provided (no character filtering).
-    Optionally validates against the Base Registry contract.
+    Optionally validates against the TEN Registry contract.
     Only returns valid (registered) namehashes.
     
     Args:
-        names: List of basename handles to convert
+        names: List of domain handles to convert
         validate_registry: Whether to validate against Registry contract
         
     Returns:
@@ -283,7 +283,7 @@ def convert_names_to_namehashes(names: List[str], validate_registry: bool = True
     registry_connection = None
     unregistered_count = 0
     
-    print(f"\nConverting {len(names):,} basenames to ENS namehashes...")
+    print(f"\nConverting {len(names):,} tennis domains to ENS namehashes...")
     
     # Initialize Registry connection if validation is enabled
     if validate_registry:
@@ -302,11 +302,11 @@ def convert_names_to_namehashes(names: List[str], validate_registry: bool = True
             # Use the handle exactly as provided
             handle = name
             
-            # Append .base.eth to create the full basename
-            full_basename = handle + ".base.eth"
+            # Append .ten to create the full domain name
+            full_domain = handle + ".ten"
             
-            # Calculate namehash of the full basename (e.g., "john.base.eth")
-            name_hash = namehash(full_basename)
+            # Calculate namehash of the full domain (e.g., "john.ten")
+            name_hash = namehash(full_domain)
             
             # Convert bytes to hex string
             namehash_hex = "0x" + name_hash.hex()
@@ -318,7 +318,7 @@ def convert_names_to_namehashes(names: List[str], validate_registry: bool = True
                 
                 # Check if owner is zero address (unregistered)
                 if owner_address == "0x0000000000000000000000000000000000000000":
-                    print(f"UNREGISTERED - Line {i+2}: '{name}' -> {full_basename}")
+                    print(f"UNREGISTERED - Line {i+2}: '{name}' -> {full_domain}")
                     unregistered_count += 1
                 # Add only registered namehashes to results
                 else:
@@ -343,7 +343,7 @@ def convert_names_to_namehashes(names: List[str], validate_registry: bool = True
     if registry_connection:
         print(f"\n✅ Valid namehashes: {len(results):,}")
         if unregistered_count > 0:
-            print(f"⚠️  Unregistered basenames: {unregistered_count:,} (excluded from output)")
+            print(f"⚠️  Unregistered domains: {unregistered_count:,} (excluded from output)")
     else:
         print(f"\n📝 Generated namehashes: {len(results):,} (no validation performed)")
     
@@ -384,7 +384,7 @@ def main():
     if len(sys.argv) >= 2:
         input_file = sys.argv[1]
     else:
-        input_file = "Basenames.csv"
+        input_file = "Tennis.csv"
     
     if len(sys.argv) >= 3:
         output_file = sys.argv[2]
@@ -396,13 +396,13 @@ def main():
     if len(sys.argv) >= 4 and sys.argv[3].lower() == "--no-validation":
         validate_registry = False
     
-    print("Basename ENS Namehash Converter")
+    print("Tennis ENS Namehash Converter")
     print("=" * 50)
     print(f"Input file: {input_file}")
     print(f"Output file: {output_file}")
-    print("Note: Each handle will have '.base.eth' appended before namehashing")
+    print("Note: Each handle will have '.ten' appended before namehashing")
     if validate_registry:
-        print("Registry validation: ENABLED (will check against Base network)")
+        print("Registry validation: ENABLED (will check against TEN network)")
     else:
         print("Registry validation: DISABLED")
     print("=" * 50)
@@ -436,7 +436,7 @@ def main():
         # Summary
         print("\n" + "=" * 50)
         print("Conversion completed successfully!")
-        print(f"Processed {len(names):,} basename handles")
+        print(f"Processed {len(names):,} tennis domain handles")
         print(f"Valid namehashes saved to: {output_file}")
         
     except KeyboardInterrupt:

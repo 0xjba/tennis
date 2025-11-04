@@ -63,7 +63,7 @@ contract LaunchAuctionRegistrations is IntegrationTestBase {
 
         vm.prank(alice);
         registrarController.register{value: price}(request);
-        assertEq(baseRegistrar.ownerOf(id), alice);
+        assertEq(registrar.ownerOf(id), alice);
 
         console.log("______________________________");
         console.log("Registering at", logCase);

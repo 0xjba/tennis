@@ -10,7 +10,7 @@ contract SetL1ResolverSigner is Script {
         address resolverAddress = vm.envAddress("L1_RESOLVER_ADDR");
         vm.startBroadcast(deployerPrivateKey);
 
-        address NEW_SIGNER = 0x0ae910AFA602F5460c4A6eDEc98A4F429901fAE2;
+        address NEW_SIGNER = address(0); // TODO: Update with TEN L1 resolver signer address
         address[] memory signers = new address[](1);
         signers[0] = NEW_SIGNER;
 

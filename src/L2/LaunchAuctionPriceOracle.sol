@@ -16,7 +16,7 @@ import {StablePriceOracle} from "src/L2/StablePriceOracle.sol";
 ///     Inspired by the `ExponentialPremiumPriceOracle` implemented by ENS:
 ///     https://github.com/ensdomains/ens-contracts/blob/staging/contracts/ethregistrar/ExponentialPremiumPriceOracle.sol
 ///
-/// @author Coinbase (https://github.com/base-org/usernames)
+/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
 contract LaunchAuctionPriceOracle is StablePriceOracle {
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
     /*                          STORAGE                           */

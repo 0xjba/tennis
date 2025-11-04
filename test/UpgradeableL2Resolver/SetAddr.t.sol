@@ -8,7 +8,7 @@ import {AddrResolver} from "src/L2/resolver/AddrResolver.sol";
 contract SetAddr is UpgradeableL2ResolverBase {
     uint256 BTC_COINTYPE = 0;
     uint256 ETH_COINTYPE = 60;
-    uint256 BASE_COINTYPE = 2147492101;
+    uint256 TEN_COINTYPE = 2147492101; // TODO: Update with actual TEN network coin type
     uint256 COIN_TYPE_DEFAULT = 1 << 31; // 0x8000_0000
 
     function test_reverts_forUnauthorizedUser() public {
@@ -27,7 +27,7 @@ contract SetAddr is UpgradeableL2ResolverBase {
         bytes memory badAddr = bytes("1234");
         vm.expectRevert(abi.encodeWithSelector(AddrResolver.InvalidEVMAddress.selector, badAddr));
         vm.prank(user);
-        resolver.setAddr(node, BASE_COINTYPE, badAddr);
+        resolver.setAddr(node, TEN_COINTYPE, badAddr);
     }
 
     function test_setsAnETHAddress_byDefault(address a) public {
@@ -56,10 +56,10 @@ contract SetAddr is UpgradeableL2ResolverBase {
         assertEq(resolver.addr(node), address(0));
     }
 
-    function test_setsABaseAddress(address a) public {
+    function test_setsATenAddress(address a) public {
         vm.prank(user);
-        resolver.setAddr(node, BASE_COINTYPE, addressToBytes(a));
-        assertEq(bytesToAddress(resolver.addr(node, BASE_COINTYPE)), a);
+        resolver.setAddr(node, TEN_COINTYPE, addressToBytes(a));
+        assertEq(bytesToAddress(resolver.addr(node, TEN_COINTYPE)), a);
     }
 
     function test_setsADefaultAddress(address a) public {
@@ -68,10 +68,10 @@ contract SetAddr is UpgradeableL2ResolverBase {
         assertEq(bytesToAddress(resolver.addr(node, COIN_TYPE_DEFAULT)), a);
     }
 
-    function test_fetchesDefaultForBaseCointype(address a) public {
+    function test_fetchesDefaultForTenCointype(address a) public {
         vm.prank(user);
         resolver.setAddr(node, COIN_TYPE_DEFAULT, addressToBytes(a));
-        assertEq(bytesToAddress(resolver.addr(node, BASE_COINTYPE)), a);
+        assertEq(bytesToAddress(resolver.addr(node, TEN_COINTYPE)), a);
     }
 
     function test_setsABtcAddress() public {

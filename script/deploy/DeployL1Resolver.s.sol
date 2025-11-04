@@ -14,9 +14,9 @@ contract DeployL1Resolver is Script {
         string memory url =
             "https://api-entry-gateway-development.cbhq.net/api/v1/subdomain/resolver/resolveDomain/{sender}/{data}"; //
         address[] memory signers = new address[](1);
-        signers[0] = 0xa412c16ECd2198A6aBce8235651E105684Fb77ed; // DEV signer
+        signers[0] = address(0); // TODO: Update with TEN L1 resolver signer address
         address owner = deployerAddresss;
-        address rootResolver = 0x8FADE66B79cC9f707aB26799354482EB93a5B7dD; //basetest.eth root resolver on sepolia
+        address rootResolver = address(0); // TODO: Update with TEN root resolver address
 
         L1Resolver l1 = new L1Resolver(url, signers, owner, rootResolver);
         console.log(address(l1));

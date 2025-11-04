@@ -1,34 +1,29 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.23;
 
-import {EnumerableSetLib} from "solady/utils/EnumerableSetLib.sol";
 import {IERC20} from "openzeppelin-contracts/contracts/token/ERC20/IERC20.sol";
 import {Ownable} from "solady/auth/Ownable.sol";
 import {SafeERC20} from "openzeppelin-contracts/contracts/token/ERC20/utils/SafeERC20.sol";
 import {StringUtils} from "ens-contracts/ethregistrar/StringUtils.sol";
 
-import {BASE_ETH_NODE, GRACE_PERIOD} from "src/util/Constants.sol";
-import {BaseRegistrar} from "./BaseRegistrar.sol";
-import {IDiscountValidator} from "./interface/IDiscountValidator.sol";
+import {TEN_NODE, GRACE_PERIOD} from "src/util/Constants.sol";
+import {TLDRegistrar} from "./TLDRegistrar.sol";
 import {IPriceOracle} from "./interface/IPriceOracle.sol";
 import {L2Resolver} from "./L2Resolver.sol";
 import {IReverseRegistrar} from "./interface/IReverseRegistrar.sol";
 
 /// @title Registrar Controller
 ///
-/// @notice A permissioned controller for managing registering and renewing names against the `base` registrar.
-///         This contract enables a `discountedRegister` flow which is validated by calling external implementations
-///         of the `IDiscountValidator` interface. Pricing, denominated in wei, is determined by calling out to a
-///         contract that implements `IPriceOracle`.
+/// @notice A permissioned controller for managing registering and renewing names against the `.ten` registrar.
+///         Pricing, denominated in wei, is determined by calling out to a contract that implements `IPriceOracle`.
 ///
 ///         Inspired by the ENS ETHRegistrarController:
 ///         https://github.com/ensdomains/ens-contracts/blob/staging/contracts/ethregistrar/ETHRegistrarController.sol
 ///
-/// @author Coinbase (https://github.com/base-org/usernames)
+/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
 contract RegistrarController is Ownable {
     using StringUtils for *;
     using SafeERC20 for IERC20;
-    using EnumerableSetLib for EnumerableSetLib.Bytes32Set;
 
     /// @notice The details of a registration request.
     struct RegisterRequest {
@@ -46,24 +41,12 @@ contract RegistrarController is Ownable {
         bool reverseRecord;
     }
 
-    /// @notice The details of a discount tier.
-    struct DiscountDetails {
-        /// @dev Bool which declares whether the discount is active or not.
-        bool active;
-        /// @dev The address of the associated validator. It must implement `IDiscountValidator`.
-        address discountValidator;
-        /// @dev The unique key that identifies this discount.
-        bytes32 key;
-        /// @dev The discount value denominated in wei.
-        uint256 discount;
-    }
-
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
     /*                          STORAGE                           */
     /*.•°:°.´+˚.*°.˚:*.´•*.+°.•°:´*.´•*.•°.•°:°.´:•˚°.*°.˚:*.´+°.•*/
 
-    /// @notice The implementation of the `BaseRegistrar`.
-    BaseRegistrar immutable base;
+    /// @notice The implementation of the `TLDRegistrar`.
+    TLDRegistrar immutable registrar;
 
     /// @notice The implementation of the pricing oracle.
     IPriceOracle public prices;
@@ -71,13 +54,10 @@ contract RegistrarController is Ownable {
     /// @notice The implementation of the Reverse Registrar contract.
     IReverseRegistrar public reverseRegistrar;
 
-    /// @notice An enumerable set for tracking which discounts are currently active.
-    EnumerableSetLib.Bytes32Set internal activeDiscounts;
-
-    /// @notice The node for which this name enables registration. It must match the `rootNode` of `base`.
+    /// @notice The node for which this name enables registration. It must match the `rootNode` of `registrar`.
     bytes32 public immutable rootNode;
 
-    /// @notice The name for which this registration adds subdomains for, i.e. ".base.eth".
+    /// @notice The name for which this registration adds subdomains for, i.e. ".ten".
     string public rootName;
 
     /// @notice The address that will receive ETH funds upon `withdraw()` being called.
@@ -85,12 +65,6 @@ contract RegistrarController is Ownable {
 
     /// @notice The timestamp of "go-live". Used for setting at-launch pricing premium.
     uint256 public launchTime;
-
-    /// @notice Each discount is stored against a unique 32-byte identifier, i.e. keccak256("test.discount.validator").
-    mapping(bytes32 key => DiscountDetails details) public discounts;
-
-    /// @notice Storage for which addresses have already registered with a discount.
-    mapping(address registrant => bool hasRegisteredWithDiscount) public discountedRegistrants;
 
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
     /*                          CONSTANTS                         */
@@ -106,11 +80,6 @@ contract RegistrarController is Ownable {
     /*                          ERRORS                            */
     /*.•°:°.´+˚.*°.˚:*.´•*.+°.•°:´*.´•*.•°.•°:°.´:•˚°.*°.˚:*.´+°.•*/
 
-    /// @notice Thrown when the sender has already registered with a discount.
-    ///
-    /// @param sender The address of the sender.
-    error AlreadyRegisteredWithDiscount(address sender);
-
     /// @notice Thrown when a name is not available.
     ///
     /// @param name The name that is not available.
@@ -124,33 +93,11 @@ contract RegistrarController is Ownable {
     /// @notice Thrown when Multicallable resolver data was specified but not resolver address was provided.
     error ResolverRequiredWhenDataSupplied();
 
-    /// @notice Thrown when a `discountedRegister` claim tries to access an inactive discount.
-    ///
-    /// @param key The discount key that is inactive.
-    error InactiveDiscount(bytes32 key);
-
     /// @notice Thrown when the payment received is less than the price.
     error InsufficientValue();
 
-    /// @notice Thrown when the specified discount's validator does not accept the discount for the sender.
-    ///
-    /// @param key The discount being accessed.
-    /// @param data The associated `validationData`.
-    error InvalidDiscount(bytes32 key, bytes data);
-
-    /// @notice Thrown when the discount amount is 0.
-    ///
-    /// @param key The discount being set.
-    error InvalidDiscountAmount(bytes32 key);
-
     /// @notice Thrown when the payment receiver is being set to address(0).
     error InvalidPaymentReceiver();
-
-    /// @notice Thrown when the discount validator is being set to address(0).
-    ///
-    /// @param key The discount being set.
-    /// @param validator The address of the validator being set.
-    error InvalidValidator(bytes32 key, address validator);
 
     /// @notice Thrown when a refund transfer is unsuccessful.
     error TransferFailed();
@@ -158,12 +105,6 @@ contract RegistrarController is Ownable {
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
     /*                          EVENTS                            */
     /*.•°:°.´+˚.*°.˚:*.´•*.+°.•°:´*.´•*.•°.•°:°.´:•˚°.*°.˚:*.´+°.•*/
-
-    /// @notice Emitted when a discount is set or updated.
-    ///
-    /// @param discountKey The unique identifier key for the discount.
-    /// @param details The DiscountDetails struct stored for this key.
-    event DiscountUpdated(bytes32 indexed discountKey, DiscountDetails details);
 
     /// @notice Emitted when an ETH payment was processed successfully.
     ///
@@ -196,12 +137,6 @@ contract RegistrarController is Ownable {
     /// @param newPrices The address of the new price oracle.
     event PriceOracleUpdated(address newPrices);
 
-    /// @notice Emitted when a name is registered with a discount.
-    ///
-    /// @param registrant The address of the registrant.
-    /// @param discountKey The discount key that was used to register.
-    event DiscountApplied(address indexed registrant, bytes32 indexed discountKey);
-
     /// @notice Emitted when the reverse registrar is updated.
     ///
     /// @param newReverseRegistrar The address of the new reverse registrar.
@@ -232,27 +167,6 @@ contract RegistrarController is Ownable {
         _;
     }
 
-    /// @notice Decorator for validating discounted registrations.
-    ///
-    /// @dev Validates that:
-    ///     1. That the registrant has not already registered with a discount
-    ///     2. That the discount is `active`
-    ///     3. That the associated `discountValidator` returns true when `isValidDiscountRegistration` is called.
-    ///
-    /// @param discountKey The uuid of the discount.
-    /// @param validationData The associated validation data for this discount registration.
-    modifier validDiscount(bytes32 discountKey, bytes calldata validationData) {
-        if (discountedRegistrants[msg.sender]) revert AlreadyRegisteredWithDiscount(msg.sender);
-        DiscountDetails memory details = discounts[discountKey];
-
-        if (!details.active) revert InactiveDiscount(discountKey);
-
-        IDiscountValidator validator = IDiscountValidator(details.discountValidator);
-        if (!validator.isValidDiscountRegistration(msg.sender, validationData)) {
-            revert InvalidDiscount(discountKey, validationData);
-        }
-        _;
-    }
 
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
     /*                        IMPLEMENTATION                      */
@@ -262,14 +176,14 @@ contract RegistrarController is Ownable {
     ///
     /// @dev Assigns ownership of this contract's reverse record to the `owner_`.
     ///
-    /// @param base_ The base registrar contract.
+    /// @param registrar_ The registrar contract.
     /// @param prices_ The pricing oracle contract.
     /// @param reverseRegistrar_ The reverse registrar contract.
     /// @param owner_ The permissioned address initialized as the `owner` in the `Ownable` context.
     /// @param rootNode_ The node for which this registrar manages registrations.
     /// @param rootName_ The name of the root node which this registrar manages.
     constructor(
-        BaseRegistrar base_,
+        TLDRegistrar registrar_,
         IPriceOracle prices_,
         IReverseRegistrar reverseRegistrar_,
         address owner_,
@@ -277,7 +191,7 @@ contract RegistrarController is Ownable {
         string memory rootName_,
         address paymentReceiver_
     ) {
-        base = base_;
+        registrar = registrar_;
         prices = prices_;
         reverseRegistrar = reverseRegistrar_;
         rootNode = rootNode_;
@@ -285,23 +199,6 @@ contract RegistrarController is Ownable {
         paymentReceiver = paymentReceiver_;
         _initializeOwner(owner_);
         reverseRegistrar.claim(owner_);
-    }
-
-    /// @notice Allows the `owner` to set discount details for a specified `key`.
-    ///
-    /// @dev Validates that:
-    ///     1. The discount `amount` is nonzero
-    ///     2. The uuid `key` matches the one set in the details
-    ///     3. That the address of the `discountValidator` is not the zero address
-    ///     Updates the `ActiveDiscounts` enumerable set then emits `DiscountUpdated` event.
-    ///
-    /// @param details The DiscountDetails for this discount key.
-    function setDiscountDetails(DiscountDetails memory details) external onlyOwner {
-        if (details.discount == 0) revert InvalidDiscountAmount(details.key);
-        if (details.discountValidator == address(0)) revert InvalidValidator(details.key, details.discountValidator);
-        discounts[details.key] = details;
-        _updateActiveDiscounts(details.key, details.active);
-        emit DiscountUpdated(details.key, details);
     }
 
     /// @notice Allows the `owner` to set the pricing oracle contract.
@@ -342,20 +239,6 @@ contract RegistrarController is Ownable {
         emit PaymentReceiverUpdated(paymentReceiver_);
     }
 
-    /// @notice Checks whether any of the provided addresses have registered with a discount.
-    ///
-    /// @param addresses The array of addresses to check for discount registration.
-    ///
-    /// @return `true` if any of the addresses have already registered with a discount, else `false`.
-    function hasRegisteredWithDiscount(address[] memory addresses) external view returns (bool) {
-        for (uint256 i; i < addresses.length; i++) {
-            if (discountedRegistrants[addresses[i]]) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /// @notice Checks whether the provided `name` is long enough.
     ///
     /// @param name The name to check the length of.
@@ -369,10 +252,10 @@ contract RegistrarController is Ownable {
     ///
     /// @param name The name to check the availability of.
     ///
-    /// @return `true` if the name is `valid` and available on the `base` registrar, else `false`.
+    /// @return `true` if the name is `valid` and available on the `registrar`, else `false`.
     function available(string memory name) public view returns (bool) {
         bytes32 label = keccak256(bytes(name));
-        return valid(name) && base.isAvailable(uint256(label));
+        return valid(name) && registrar.isAvailable(uint256(label));
     }
 
     /// @notice Checks the rent price for a provided `name` and `duration`.
@@ -397,38 +280,6 @@ contract RegistrarController is Ownable {
         return price.base + price.premium;
     }
 
-    /// @notice Checks the discounted register price for a provided `name`, `duration` and `discountKey`.
-    ///
-    /// @dev The associated `DiscountDetails.discount` is subtracted from the price returned by calling `registerPrice()`.
-    ///
-    /// @param name The name to check the discounted register price of.
-    /// @param duration The time that the name would be registered.
-    /// @param discountKey The uuid of the discount to apply.
-    ///
-    /// @return price The all-ing price for the discounted name registration, denominated in wei. Returns 0
-    ///         if the price of the discount exceeds the nominal registration fee.
-    function discountedRegisterPrice(string memory name, uint256 duration, bytes32 discountKey)
-        public
-        view
-        returns (uint256 price)
-    {
-        DiscountDetails memory discount = discounts[discountKey];
-        price = registerPrice(name, duration);
-        price = (price >= discount.discount) ? price - discount.discount : 0;
-    }
-
-    /// @notice Check which discounts are currently set to `active`.
-    ///
-    /// @return An array of `DiscountDetails` that are all currently marked as `active`.
-    function getActiveDiscounts() external view returns (DiscountDetails[] memory) {
-        bytes32[] memory activeDiscountKeys = activeDiscounts.values();
-        DiscountDetails[] memory activeDiscountDetails = new DiscountDetails[](activeDiscountKeys.length);
-        for (uint256 i; i < activeDiscountKeys.length; i++) {
-            activeDiscountDetails[i] = discounts[activeDiscountKeys[i]];
-        }
-        return activeDiscountDetails;
-    }
-
     /// @notice Enables a caller to register a name.
     ///
     /// @dev Validates the registration details via the `validRegistration` modifier.
@@ -443,35 +294,6 @@ contract RegistrarController is Ownable {
         _register(request);
 
         _refundExcessEth(price);
-    }
-
-    /// @notice Enables a caller to register a name and apply a discount.
-    ///
-    /// @dev In addition to the validation performed for in a `register` request, this method additionally validates
-    ///     that msg.sender is eligible for the specified `discountKey` given the provided `validationData`.
-    ///     The specific encoding of `validationData` is specified in the implementation of the `discountValidator`
-    ///     that is being called.
-    ///     Emits `RegisteredWithDiscount` upon successful registration.
-    ///
-    /// @param request The `RegisterRequest` struct containing the details for the registration.
-    /// @param discountKey The uuid of the discount being accessed.
-    /// @param validationData Data necessary to perform the associated discount validation.
-    function discountedRegister(RegisterRequest calldata request, bytes32 discountKey, bytes calldata validationData)
-        public
-        payable
-        validDiscount(discountKey, validationData)
-        validRegistration(request)
-    {
-        uint256 price = discountedRegisterPrice(request.name, request.duration, discountKey);
-
-        _validatePayment(price);
-
-        discountedRegistrants[msg.sender] = true;
-        _register(request);
-
-        _refundExcessEth(price);
-
-        emit DiscountApplied(msg.sender, discountKey);
     }
 
     /// @notice Allows a caller to renew a name for a specified duration.
@@ -490,7 +312,7 @@ contract RegistrarController is Ownable {
 
         _validatePayment(price.base);
 
-        uint256 expires = base.renew(tokenId, duration);
+        uint256 expires = registrar.renew(tokenId, duration);
 
         _refundExcessEth(price.base);
 
@@ -518,14 +340,14 @@ contract RegistrarController is Ownable {
     ///
     /// @return expires Returns the expiry + GRACE_PERIOD for previously registered names, else `launchTime`.
     function _getExpiry(uint256 tokenId) internal view returns (uint256 expires) {
-        expires = base.nameExpires(tokenId);
+        expires = registrar.nameExpires(tokenId);
         if (expires == 0) {
             return launchTime;
         }
         return expires + GRACE_PERIOD;
     }
 
-    /// @notice Shared registartion logic for both `register()` and `discountedRegister()`.
+    /// @notice Shared registration logic for `register()`.
     ///
     /// @dev Will set records in the specified resolver if the resolver address is non zero and there is `data` in the `request`.
     ///     Will set the reverse record's owner as msg.sender if `reverseRecord` is `true`.
@@ -533,7 +355,7 @@ contract RegistrarController is Ownable {
     ///
     /// @param request The `RegisterRequest` struct containing the details for the registration.
     function _register(RegisterRequest calldata request) internal {
-        uint256 expires = base.registerWithRecord(
+        uint256 expires = registrar.registerWithRecord(
             uint256(keccak256(bytes(request.name))), request.owner, request.duration, request.resolver, 0
         );
 
@@ -581,16 +403,6 @@ contract RegistrarController is Ownable {
     /// @param owner  The owner of the reverse record.
     function _setReverseRecord(string memory name, address resolver, address owner) internal {
         reverseRegistrar.setNameForAddr(msg.sender, owner, resolver, string.concat(name, rootName));
-    }
-
-    /// @notice Helper method for updating the `activeDiscounts` enumerable set.
-    ///
-    /// @dev Adds the discount `key` to the set if it is active or removes if it is inactive.
-    ///
-    /// @param key The uuid of the discount.
-    /// @param active Whether the specified discount is active or not.
-    function _updateActiveDiscounts(bytes32 key, bool active) internal {
-        active ? activeDiscounts.add(key) : activeDiscounts.remove(key);
     }
 
     /// @notice Allows anyone to withdraw the eth accumulated on this contract back to the `paymentReceiver`.

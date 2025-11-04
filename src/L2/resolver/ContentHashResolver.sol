@@ -11,7 +11,7 @@ import {ResolverBase} from "./ResolverBase.sol";
 ///         with EIP-7201 storage compliance.
 ///         https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/profiles/ContentHashResolver.sol
 ///
-/// @author Coinbase (https://github.com/base/basenames)
+/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
 abstract contract ContentHashResolver is IContentHashResolver, ResolverBase {
     struct ContentHashResolverStorage {
         /// @notice Content hashes by node and version.

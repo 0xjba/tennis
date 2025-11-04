@@ -17,13 +17,12 @@ contract RegisterNewName is Script {
     // NAME AND RECORD DEFS /////////////////////////////
     string NAME = "steve";
     uint256 duration = 365 days;
-    address RESOLVED_ADDR = 0xB18e4C959bccc8EF86D78DC297fb5efA99550d85;
-    bytes32 discountKey = keccak256("testnet.discount.validator");
+    address RESOLVED_ADDR = address(0); // TODO: Update with TEN test address
     string textKey = "amicool";
     string textValue = "yes";
     /////////////////////////////////////////////////////
 
-    function run() external {
+    function run() external payable {
         uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
         vm.startBroadcast(deployerPrivateKey);
 
@@ -40,13 +39,16 @@ contract RegisterNewName is Script {
             reverseRecord: false
         });
 
-        controller.discountedRegister(request, discountKey, "");
+        // Calculate price and send with registration
+        uint256 price = controller.registerPrice(NAME, duration);
+        controller.register{value: price}(request);
 
         vm.stopBroadcast();
     }
 
     function _packResolverData() internal view returns (bytes[] memory) {
-        (, bytes32 rootNode) = NameEncoder.dnsEncodeName("basetest.eth");
+        // Use TEN_NODE from Constants.sol instead of calculating from basetest.eth
+        bytes32 rootNode = TEN_NODE;
         bytes32 label = keccak256(bytes(NAME));
         bytes32 nodehash = keccak256(abi.encodePacked(rootNode, label));
 

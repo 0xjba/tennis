@@ -5,21 +5,21 @@ import {IExtendedResolver} from "ens-contracts/resolvers/profiles/IExtendedResol
 import {ERC165} from "lib/openzeppelin-contracts/contracts/utils/introspection/ERC165.sol";
 import {Ownable} from "solady/auth/Ownable.sol";
 
-import {BASE_ETH_NAME} from "src/util/Constants.sol";
+import {TEN_NAME} from "src/util/Constants.sol";
 import {SignatureVerifier} from "src/lib/SignatureVerifier.sol";
 
 /// @title L1 Resolver
 ///
-/// @notice Resolver for the `base.eth` domain on Ethereum mainnet.
+/// @notice Resolver for the `.ten` domain on Ethereum mainnet (for future cross-chain resolution).
 ///         It serves two primary functions:
-///             1. Resolve base.eth using existing records stored on the `rootResolver` via the `fallback` passthrough
+///             1. Resolve .ten using existing records stored on the `rootResolver` via the `fallback` passthrough
 ///             2. Initiate and verify wildcard resolution requests, compliant with CCIP-Read aka. ERC-3668
 ///                 https://eips.ethereum.org/EIPS/eip-3668
 ///
 ///         Inspired by ENS's `OffchainResolver`:
 ///         https://github.com/ensdomains/offchain-resolver/blob/main/packages/contracts/contracts/OffchainResolver.sol
 ///
-/// @author Coinbase (https://github.com/base-org/usernames)
+/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
 contract L1Resolver is IExtendedResolver, ERC165, Ownable {
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
     /*                          STORAGE                           */
@@ -31,7 +31,7 @@ contract L1Resolver is IExtendedResolver, ERC165, Ownable {
     /// @notice Storage of approved signers.
     mapping(address signer => bool isApproved) public signers;
 
-    /// @notice address of the rootResolver for `base.eth`.
+    /// @notice address of the rootResolver for `.ten`.
     address public rootResolver;
 
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
@@ -151,8 +151,8 @@ contract L1Resolver is IExtendedResolver, ERC165, Ownable {
 
     /// @notice Resolves a name, as specified by ENSIP-10.
     ///
-    /// @dev If the resolution request targets the `BASE_ETH_NAME` == base.eth, this method calls `rootResolver.resolve()`
-    ///     Otherwise, the resolution target is implicitly a wildcard resolution request, i.e jesse.base.eth. In this case,
+    /// @dev If the resolution request targets the `TEN_NAME` == ten, this method calls `rootResolver.resolve()`
+    ///     Otherwise, the resolution target is implicitly a wildcard resolution request, i.e jesse.ten. In this case,
     ///     we revert with `OffchainLookup` according to ENSIP-10.
     ///     ENSIP-10 describes the ENS-specific mechanism to enable CCIP Reads for offchain resolution.
     ///     See: https://docs.ens.domains/ensip/10
@@ -162,8 +162,8 @@ contract L1Resolver is IExtendedResolver, ERC165, Ownable {
     ///
     /// @return The return data, ABI encoded identically to the underlying function.
     function resolve(bytes calldata name, bytes calldata data) external view override returns (bytes memory) {
-        // Check for base.eth resolution, and resolve return early if so
-        if (keccak256(BASE_ETH_NAME) == keccak256(name)) {
+        // Check for ten resolution, and resolve return early if so
+        if (keccak256(TEN_NAME) == keccak256(name)) {
             return _resolve(name, data);
         }
 

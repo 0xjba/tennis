@@ -8,7 +8,7 @@ import {L1Resolver} from "src/L1/L1Resolver.sol";
 import {Ownable} from "solady/auth/Ownable.sol";
 import {SignatureVerifier} from "src/lib/SignatureVerifier.sol";
 import {ECDSA} from "solady/utils/ECDSA.sol";
-import {BASE_ETH_NAME, BASE_ETH_NODE} from "src/util/Constants.sol";
+import {TEN_NAME, TEN_NODE} from "src/util/Constants.sol";
 import {IAddrResolver} from "ens-contracts/resolvers/profiles/IAddrResolver.sol";
 import {ITextResolver} from "ens-contracts/resolvers/profiles/ITextResolver.sol";
 import {NameEncoder} from "ens-contracts/utils/NameEncoder.sol";
@@ -17,7 +17,7 @@ import {MockPublicResolver} from "test/mocks/MockPublicResolver.sol";
 contract ResolveWithProof is L1ResolverTestBase {
     function test_returnsResultsWithValidSignature(string memory name) public {
         (bytes memory dnsName,) = NameEncoder.dnsEncodeName(name);
-        vm.assume(keccak256(dnsName) != keccak256(BASE_ETH_NAME));
+        vm.assume(keccak256(dnsName) != keccak256(TEN_NAME));
 
         (address expectedAddress, bytes memory callData, bytes memory result) = _setupProofCallback(name);
 
@@ -34,7 +34,7 @@ contract ResolveWithProof is L1ResolverTestBase {
 
     function test_revertsWhenTheSignatureIsExpired(string memory name) public {
         (bytes memory dnsName,) = NameEncoder.dnsEncodeName(name);
-        vm.assume(keccak256(dnsName) != keccak256(BASE_ETH_NAME));
+        vm.assume(keccak256(dnsName) != keccak256(TEN_NAME));
 
         (, bytes memory callData, bytes memory result) = _setupProofCallback(name);
 
@@ -50,7 +50,7 @@ contract ResolveWithProof is L1ResolverTestBase {
 
     function test_revertsWhenTheSignerIsInvalid(string memory name) public {
         (bytes memory dnsName,) = NameEncoder.dnsEncodeName(name);
-        vm.assume(keccak256(dnsName) != keccak256(BASE_ETH_NAME));
+        vm.assume(keccak256(dnsName) != keccak256(TEN_NAME));
 
         (, bytes memory callData, bytes memory result) = _setupProofCallback(name);
 

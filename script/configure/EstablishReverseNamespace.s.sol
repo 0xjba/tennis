@@ -15,9 +15,9 @@ contract EstablishReverseNamespace is Script {
         Registry registry = Registry(ensAddress);
         address reverse = vm.envAddress("REVERSE_REGISTRAR_ADDR"); // Reverse registrar
 
-        // establish the base.eth namespace
+        // establish the reverse namespace for TEN
         bytes32 reverseLabel = keccak256("reverse");
-        bytes32 addrLabel = keccak256("addr"); // basetest.eth is our sepolia test domain
+        bytes32 addrLabel = keccak256("addr");
         registry.setSubnodeOwner(0x0, reverseLabel, deployerAddress);
         registry.setSubnodeOwner(REVERSE_NODE, addrLabel, address(reverse)); // reverse registrar must own addr.reverse
 

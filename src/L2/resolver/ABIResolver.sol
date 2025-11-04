@@ -11,7 +11,7 @@ import {ResolverBase} from "./ResolverBase.sol";
 ///         EIP-7201 storage compliance.
 ///         https://github.com/ensdomains/ens-contracts/blob/staging/contracts/resolvers/profiles/ABIResolver.sol
 ///
-/// @author Coinbase (https://github.com/base/basenames)
+/// @author Adapted from Base Names for Tennis (.ten domains on TEN network)
 abstract contract ABIResolver is IABIResolver, ResolverBase {
     struct ABIResolverStorage {
         /// @notice ABI record (`bytes`) by content type, node, and version.

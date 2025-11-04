@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {L2Resolver} from "src/L2/L2Resolver.sol";
 import {Registry} from "src/L2/Registry.sol";
 import {ENS} from "ens-contracts/registry/ENS.sol";
-import {ETH_NODE, REVERSE_NODE} from "src/util/Constants.sol";
+import {REVERSE_NODE} from "src/util/Constants.sol";
 import {NameEncoder} from "ens-contracts/utils/NameEncoder.sol";
 import {MockReverseRegistrar} from "test/mocks/MockReverseRegistrar.sol";
 
@@ -16,7 +16,7 @@ contract L2ResolverBase is Test {
     address controller = makeAddr("controller");
     address owner = makeAddr("owner");
     address user = makeAddr("user");
-    string name = "test.base.eth";
+    string name = "test.ten";
     bytes32 label = keccak256("test");
     bytes32 node;
 
@@ -36,13 +36,10 @@ contract L2ResolverBase is Test {
     }
 
     function _establishNamespace() internal virtual {
-        // establish the base.eth namespace
-        bytes32 ethLabel = keccak256("eth");
-        bytes32 baseLabel = keccak256("base");
+        // establish the .ten namespace
+        bytes32 tenLabel = keccak256("ten");
         vm.prank(owner);
-        registry.setSubnodeOwner(0x0, ethLabel, owner);
-        vm.prank(owner);
-        registry.setSubnodeOwner(ETH_NODE, baseLabel, owner);
+        registry.setSubnodeOwner(0x0, tenLabel, owner);
 
         // establish the addr.reverse namespace
         vm.prank(owner);

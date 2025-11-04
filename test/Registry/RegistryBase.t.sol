@@ -3,7 +3,6 @@ pragma solidity ^0.8.23;
 
 import {Test} from "forge-std/Test.sol";
 import {Registry} from "src/L2/Registry.sol";
-import {ETH_NODE} from "src/util/Constants.sol";
 
 import {MockPublicResolver} from "../mocks/MockPublicResolver.sol";
 
@@ -29,12 +28,9 @@ contract RegistryBase is Test {
     }
 
     function _ownershipSetup() internal virtual {
-        // establish the base.eth namespace
-        bytes32 ethLabel = keccak256("eth");
-        bytes32 baseLabel = keccak256("base");
+        // establish the .ten namespace
+        bytes32 tenLabel = keccak256("ten");
         vm.prank(rootOwner);
-        registry.setSubnodeOwner(0x0, ethLabel, ethOwner);
-        vm.prank(ethOwner);
-        registry.setSubnodeOwner(ETH_NODE, baseLabel, baseEthOwner);
+        registry.setSubnodeOwner(0x0, tenLabel, baseEthOwner);
     }
 }

@@ -6,12 +6,12 @@ import {MigrationController} from "src/L2/MigrationController.sol";
 
 contract ForwardResolutionMigration is IntegrationTestBase {
     MigrationController migrationController;
-    uint256 BASE_COINTYPE = 0x80002105;
+    uint256 TEN_COINTYPE = 0x80002105; // TODO: Update with actual TEN network coin type
     bytes32 aliceNode;
 
     function setUp() public override {
         super.setUp();
-        migrationController = new MigrationController(registry, BASE_COINTYPE, address(defaultL2Resolver), owner);
+        migrationController = new MigrationController(registry, TEN_COINTYPE, address(defaultL2Resolver), owner);
 
         aliceNode = _registerAlice();
     }
@@ -23,9 +23,9 @@ contract ForwardResolutionMigration is IntegrationTestBase {
         bytes32[] memory nodes = new bytes32[](1);
         nodes[0] = aliceNode;
 
-        migrationController.setBaseForwardAddr(nodes);
+        migrationController.setForwardAddr(nodes);
 
-        bytes memory aliceAddr = defaultL2Resolver.addr(aliceNode, BASE_COINTYPE);
+        bytes memory aliceAddr = defaultL2Resolver.addr(aliceNode, TEN_COINTYPE);
 
         assertEq(_bytesToAddress(aliceAddr), alice);
     }

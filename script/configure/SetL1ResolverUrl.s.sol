@@ -10,7 +10,9 @@ contract SetL1ResolverUrl is Script {
         address resolverAddress = vm.envAddress("L1_RESOLVER_ADDR");
         vm.startBroadcast(deployerPrivateKey);
 
-        string memory NEW_URL = "https://api.coinbase.com/api/v1/domain/resolver/resolveDomain/{sender}/{data}";
+        // TODO: Verify this endpoint exists and update with actual TEN API endpoint
+        // This is an assumed endpoint - needs to be implemented/configured
+        string memory NEW_URL = "https://api.ten.xyz/api/v1/domain/resolver/resolveDomain/{sender}/{data}";
 
         L1Resolver resolver = L1Resolver(resolverAddress);
         resolver.setUrl(NEW_URL);
